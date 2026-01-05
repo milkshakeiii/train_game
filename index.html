@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Train Game - Artillery Prototype</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1a1a2e;
+      }
+      
+      #game-container {
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+      
+      canvas {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+      }
+      
+      #hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: white;
+      }
+      
+      #hud > * {
+        pointer-events: auto;
+      }
+      
+      .panel {
+        background: rgba(0, 0, 0, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 12px 16px;
+      }
+      
+      #turn-indicator {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 18px;
+        font-weight: bold;
+        text-align: center;
+      }
+      
+      #turn-indicator .player-name {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      
+      #turn-indicator .phase {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+      
+      #car-info {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        min-width: 200px;
+        display: none;
+      }
+      
+      #car-info.visible {
+        display: block;
+      }
+      
+      #car-info h3 {
+        margin-bottom: 8px;
+        font-size: 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        padding-bottom: 4px;
+      }
+      
+      #car-info .stat {
+        display: flex;
+        justify-content: space-between;
+        margin: 4px 0;
+        font-size: 14px;
+      }
+      
+      #car-info .stat-label {
+        opacity: 0.7;
+      }
+      
+      #aiming-ui {
+        position: absolute;
+        bottom: 16px;
+        right: 16px;
+        min-width: 220px;
+        display: none;
+      }
+      
+      #aiming-ui.visible {
+        display: block;
+      }
+      
+      #aiming-ui h3 {
+        margin-bottom: 12px;
+        font-size: 16px;
+      }
+      
+      .shot-types {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      
+      .shot-type-btn {
+        flex: 1;
+        padding: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.2s;
+      }
+      
+      .shot-type-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      
+      .shot-type-btn.active {
+        background: rgba(100, 200, 255, 0.4);
+        border-color: rgba(100, 200, 255, 0.8);
+      }
+      
+      .power-container {
+        margin-bottom: 12px;
+      }
+      
+      .power-container label {
+        display: block;
+        font-size: 12px;
+        opacity: 0.7;
+        margin-bottom: 4px;
+      }
+      
+      .power-bar {
+        width: 100%;
+        height: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+      }
+      
+      .power-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #4CAF50, #FFC107, #F44336);
+        transition: width 0.1s;
+      }
+      
+      .power-value {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12px;
+        font-weight: bold;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+      }
+      
+      .aim-stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        margin-bottom: 12px;
+        opacity: 0.8;
+      }
+      
+      .fire-btn {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #F44336, #D32F2F);
+        border: none;
+        border-radius: 6px;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: transform 0.1s, box-shadow 0.2s;
+      }
+      
+      .fire-btn:hover {
+        transform: scale(1.02);
+        box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4);
+      }
+      
+      .fire-btn:active {
+        transform: scale(0.98);
+      }
+      
+      #controls-help {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        font-size: 12px;
+        opacity: 0.6;
+      }
+      
+      #controls-help div {
+        margin: 2px 0;
+      }
+      
+      #end-turn-btn {
+        position: absolute;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 24px;
+        background: rgba(100, 100, 100, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 6px;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      
+      #end-turn-btn:hover {
+        background: rgba(150, 150, 150, 0.8);
+      }
+      
+      .player-1 { color: #4FC3F7; }
+      .player-2 { color: #FF8A65; }
+    </style>
+  </head>
+  <body>
+    <div id="game-container">
+      <div id="hud">
+        <div id="turn-indicator" class="panel">
+          <div class="player-name player-1">Player 1</div>
+          <div class="phase">Action Phase</div>
+        </div>
+        
+        <div id="controls-help" class="panel">
+          <div><b>Mouse:</b> Orbit camera (drag)</div>
+          <div><b>Scroll:</b> Zoom</div>
+          <div><b>Click:</b> Select car</div>
+          <div><b>Space:</b> Fire / Confirm</div>
+          <div><b>1/2/3:</b> Shot type</div>
+          <div><b>Q/E:</b> Adjust power</div>
+        </div>
+        
+        <div id="car-info" class="panel">
+          <h3 id="car-name">Launcher</h3>
+          <div class="stat">
+            <span class="stat-label">HP</span>
+            <span id="car-hp">3 / 3</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Type</span>
+            <span id="car-type">Launcher</span>
+          </div>
+          <div class="stat" id="car-energy-stat" style="display: none;">
+            <span class="stat-label">Energy</span>
+            <span id="car-energy">4 / 6</span>
+          </div>
+          <div class="stat" id="car-damage-stat" style="display: none;">
+            <span class="stat-label">Damage</span>
+            <span id="car-damage">2</span>
+          </div>
+          <div class="stat" id="car-range-stat" style="display: none;">
+            <span class="stat-label">Range</span>
+            <span id="car-range">12"</span>
+          </div>
+        </div>
+        
+        <div id="aiming-ui" class="panel">
+          <h3>Aiming</h3>
+          <div class="shot-types">
+            <button class="shot-type-btn active" data-type="straight">Straight</button>
+            <button class="shot-type-btn" data-type="lob">Lob</button>
+            <button class="shot-type-btn" data-type="curve">Curve</button>
+          </div>
+          <div class="power-container">
+            <label>Power</label>
+            <div class="power-bar">
+              <div class="power-fill" style="width: 50%"></div>
+              <span class="power-value">50%</span>
+            </div>
+          </div>
+          <div class="aim-stats">
+            <span>Angle: <span id="aim-angle">45°</span></span>
+            <span>Distance: <span id="aim-distance">8.5"</span></span>
+          </div>
+          <button class="fire-btn">FIRE!</button>
+        </div>
+        
+        <button id="end-turn-btn">End Turn</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
